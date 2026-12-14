@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Check, Leaf, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Leaf, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -41,15 +41,47 @@ export function LoginPage() {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('')
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
     const form = new FormData(event.currentTarget)
-    const { error: authError } = await supabase.auth.signInWithPassword({ email: String(form.get('email')).trim(), password: String(form.get('password')) })
-    if (authError) setError(authError.message.toLowerCase().includes('email not confirmed') ? 'Please confirm your email from the link we sent before logging in.' : 'That email or password is not recognized. Check your details and try again.')
-    else router.replace('/dashboard')
-    setBusy(false)
+    const email = String(form.get('email') ?? '').trim().toLowerCase()
+    const password = String(form.get('password') ?? '')
+    try {
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password })
+      if (authError) {
+        const message = authError.message.toLowerCase()
+        if (message.includes('email not confirmed')) {
+          setError('Please confirm your email using the link we sent before logging in.')
+        } else if (message.includes('invalid login credentials')) {
+          setError('The email or password is incorrect. Check your details and try again.')
+        } else if (message.includes('too many requests') || message.includes('rate limit')) {
+          setError('Too many attempts. Please wait a moment and try again.')
+        } else {
+          setError('We couldn’t log you in right now. Please try again.')
+        }
+        return
+      }
+      if (!data.session) {
+        setError('Your session could not be started. Please try logging in again.')
+        return
+      }
+      const requestedPath = new URLSearchParams(window.location.search).get('next')
+      const safePath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') && !requestedPath.startsWith('/\\')
+        ? requestedPath
+        : '/dashboard'
+      router.replace(safePath)
+      router.refresh()
+    } catch {
+      setError('Connection problem. Check your internet and try again.')
+    } finally {
+      setBusy(false)
+    }
   }
-  return <Brand><div><p className="text-[10px] font-bold tracking-[.17em] text-[#63866d]">WELCOME BACK</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.055em]">Good to see you.</h2><p className="mt-2 text-sm text-[#77847c]">Log in to your SHAREMEAL account.</p><form onSubmit={submit} className="mt-8 grid gap-5"><Field label="Email address"><input required autoFocus name="email" type="email" autoComplete="email" placeholder="you@example.com" className={inputClass} /></Field><Field label="Password"><input required name="password" type="password" autoComplete="current-password" placeholder="Your password" className={inputClass} /></Field><div className="-mt-2 flex justify-end"><Link className="text-xs font-semibold text-[#176b4b] hover:underline" href="/forgot-password">Forgot password?</Link></div>{error && <p role="alert" className="rounded-xl bg-[#fbefec] px-3 py-2.5 text-xs leading-5 text-[#a7443b]">{error}</p>}<button disabled={busy} className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#176b4b] text-sm font-semibold text-white transition hover:bg-[#164c3b] disabled:opacity-60">{busy ? <><LoaderCircle className="animate-spin" size={17} /> Logging in…</> : <>Log in <ArrowRight size={16} /></>}</button></form><p className="mt-7 text-center text-sm text-[#78857d]">New to SHAREMEAL? <Link className="font-semibold text-[#176b4b] hover:underline" href="/signup">Create an account</Link></p><div className="mt-5 rounded-2xl border border-[#e2e9dd] bg-[#f5f8f2] p-4"><p className="text-sm font-semibold text-[#315c43]">Need to explore as a receiver?</p><p className="mt-1 text-xs leading-5 text-[#7b897e]">Try the NGO dashboard instantly with sample food listings. No account needed.</p><Link href="/dashboard/ngo" className="mt-3 flex h-10 items-center justify-center rounded-full border border-[#b9cfb8] bg-white text-xs font-semibold text-[#286445] hover:bg-[#edf4eb]">Continue as NGO — no email needed <ArrowRight size={14} className="ml-2"/></Link></div><Link href="/" className="mt-7 inline-flex items-center gap-2 text-xs font-medium text-[#7c8981] hover:text-[#176b4b]"><ArrowLeft size={14} /> Back to SHAREMEAL</Link></div></Brand>
+  return <Brand><div><p className="text-[10px] font-bold tracking-[.17em] text-[#63866d]">WELCOME BACK</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.055em]">Good to see you.</h2><p className="mt-2 text-sm text-[#77847c]">Log in to your SHAREMEAL account.</p><form onSubmit={submit} className="mt-8 grid gap-5"><Field label="Email address"><input required autoFocus name="email" type="email" autoComplete="email" placeholder="you@example.com" className={inputClass} /></Field><Field label="Password"><span className="relative block"><input required name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" className={`${inputClass} pr-12`} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute inset-y-0 right-3 inline-flex items-center text-[#829087] transition hover:text-[#176b4b]">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></Field><div className="-mt-2 flex justify-end"><Link className="text-xs font-semibold text-[#176b4b] hover:underline" href="/forgot-password">Forgot password?</Link></div>{error && <p role="alert" className="rounded-xl bg-[#fbefec] px-3 py-2.5 text-xs leading-5 text-[#a7443b]">{error}</p>}<button disabled={busy} className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#176b4b] text-sm font-semibold text-white transition hover:bg-[#164c3b] disabled:opacity-60">{busy ? <><LoaderCircle className="animate-spin" size={17} /> Logging in…</> : <>Log in <ArrowRight size={16} /></>}</button></form><p className="mt-7 text-center text-sm text-[#78857d]">New to SHAREMEAL? <Link className="font-semibold text-[#176b4b] hover:underline" href="/signup">Create an account</Link></p><div className="mt-5 rounded-2xl border border-[#e2e9dd] bg-[#f5f8f2] p-4"><p className="text-sm font-semibold text-[#315c43]">Need to explore as a receiver?</p><p className="mt-1 text-xs leading-5 text-[#7b897e]">Try the NGO dashboard instantly with sample food listings. No account needed.</p><Link href="/dashboard/ngo" className="mt-3 flex h-10 items-center justify-center rounded-full border border-[#b9cfb8] bg-white text-xs font-semibold text-[#286445] hover:bg-[#edf4eb]">Continue as NGO — no email needed <ArrowRight size={14} className="ml-2"/></Link></div><Link href="/" className="mt-7 inline-flex items-center gap-2 text-xs font-medium text-[#7c8981] hover:text-[#176b4b]"><ArrowLeft size={14} /> Back to SHAREMEAL</Link></div></Brand>
 }
 
 export function SignupPage({ initialRole = 'donor' }: { initialRole?: Role }) {
