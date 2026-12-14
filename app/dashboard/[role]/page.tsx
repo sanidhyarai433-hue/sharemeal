@@ -5,6 +5,7 @@ import { ArrowLeft, Leaf, LogOut, ShieldCheck, Truck, Utensils } from 'lucide-re
 import { createClient } from '@/lib/supabase/server'
 import DashboardPanel from '../dashboard-motion'
 import NgoDemoClient from '@/app/ngo-demo/ngo-demo-client'
+import DonorDemoClient from '@/app/donor-demo/donor-demo-client'
 
 export const metadata: Metadata = { title: 'Your SHAREMEAL space' }
 const roles = {
@@ -17,8 +18,9 @@ export default async function RoleDashboardPage({ params }: { params: Promise<{ 
   const { role } = await params
   if (!Object.prototype.hasOwnProperty.call(roles, role)) redirect('/dashboard')
   const roleKey = role as keyof typeof roles
-  // NGO demo access is intentionally public: no Supabase account or email confirmation is required.
+  // Demo dashboards are intentionally public and use browser-only sample data.
   if (roleKey === 'ngo') return <NgoDemoClient />
+  if (roleKey === 'donor') return <DonorDemoClient />
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
