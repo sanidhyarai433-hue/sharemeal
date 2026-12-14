@@ -36,7 +36,7 @@ export default async function RoleDashboardPage({ params }: { params: Promise<{ 
         <p className="mt-7 text-[10px] font-bold tracking-[.17em] text-[#63866d]">YOUR SHAREMEAL SPACE · {title.toUpperCase()}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-[-.055em] sm:text-4xl">Welcome, {name}.</h1>
         <p className="mt-3 max-w-[550px] text-sm leading-6 text-[#77847c]">{description} {profile.organization_name ? `You’re representing ${profile.organization_name}.` : ''}</p>
-        <div className="mt-8 flex flex-wrap gap-3">{roleKey === 'donor' ? <Link href="/#community" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#176b4b] px-5 text-sm font-semibold text-white hover:bg-[#164c3b]">Share a food donation</Link> : <Link href="/" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#176b4b] px-5 text-sm font-semibold text-white hover:bg-[#164c3b]">Explore SHAREMEAL</Link>}<Link href="/" className="inline-flex h-11 items-center gap-2 rounded-full border border-[#dfe5dc] px-5 text-sm font-semibold text-[#52685c] hover:border-[#a9c1aa]"><ArrowLeft size={15} /> Back to home</Link></div>
+        <div className="mt-8 flex flex-wrap gap-3"><Link href="/" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#176b4b] px-5 text-sm font-semibold text-white hover:bg-[#164c3b]">Explore SHAREMEAL</Link><Link href="/" className="inline-flex h-11 items-center gap-2 rounded-full border border-[#dfe5dc] px-5 text-sm font-semibold text-[#52685c] hover:border-[#a9c1aa]"><ArrowLeft size={15} /> Back to home</Link></div>
       </DashboardPanel>
       <p className="mt-5 text-center text-[11px] text-[#859188]">Role access is checked from your verified account on the server.</p>
     </div>
